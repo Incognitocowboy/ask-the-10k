@@ -86,7 +86,7 @@ git clone https://github.com/Incognitocowboy/ask-the-10k.git
 cd ask-the-10k
 cp .env.example .env    # add your name/email (SEC requires it) and an Anthropic API key
 uv sync
-uv run python scripts/build_index.py --embed-only   # or without the flag to re-download everything
+uv run python scripts/build_index.py --embed-only   # optional: the app also does this on first start
 uv run streamlit run app.py
 ```
 

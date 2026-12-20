@@ -1,6 +1,13 @@
 """Web page for Ask the 10-K. Run with: uv run streamlit run app.py"""
 
+import sys
+from pathlib import Path
+
 import streamlit as st
+
+# Make the package importable on hosts that install requirements.txt
+# without installing this project itself (e.g. Streamlit Community Cloud).
+sys.path.insert(0, str(Path(__file__).parent / "src"))
 
 from ask10k import pipeline
 from ask10k.config import COMPANIES
