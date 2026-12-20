@@ -22,3 +22,16 @@ class Section:
     item: str  # e.g. "Item 1A"
     title: str  # e.g. "Risk Factors"
     text: str
+
+
+@dataclass
+class Chunk:
+    """A small piece of a section: the unit we search over and cite."""
+
+    id: str  # e.g. "NVDA-2026-1A-3"
+    company: str
+    fiscal_year: int
+    item: str
+    title: str
+    url: str
+    text: str  # starts with a header like "Nvidia — FY2026 — Item 1A. Risk Factors"
