@@ -1,0 +1,41 @@
+"""The whole question-answering flow: search, (re-rank), answer."""
+
+import sys
+from functools import lru_cache
+
+import numpy as np
+
+from ask10k.answer import answer
+from ask10k.chunk import load_chunks
+from ask10k.config import PROCESSED_DIR
+from ask10k.embed import embed_query
+from ask10k.search import search
+
+
+@lru_cache(maxsize=1)
+def _index():
+    """Load the chunks and their embeddings once."""
+    chunks = load_chunks(PROCESSED_DIR / "chunks.jsonl")
+    matrix = np.load(PROCESSED_DIR / "embeddings.npy")
+    return chunks, matrix
+
+
+def retrieve(question, k=20, use_rerank=False, top_n=5):
+    """Find the top_n chunks for a question."""
+    chunks, matrix = _index()
+    candidates = [chunks[i] for i, _ in search(embed_query(question), matrix, k)]
+    if use_rerank:
+        raise NotImplementedError("re-ranking arrives in session 7")
+    return candidates[:top_n]
+
+
+def ask(question, use_rerank=False):
+    """Answer a question with citations."""
+    return answer(question, retrieve(question, use_rerank=use_rerank))
+
+
+if __name__ == "__main__":
+    result = ask(" ".join(sys.argv[1:]))
+    print(result.text, "\n\nSources:")
+    for n, chunk in enumerate(result.sources, 1):
+        print(f"[{n}] {chunk.id}  {chunk.url}")
