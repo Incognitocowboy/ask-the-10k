@@ -1,5 +1,7 @@
 """Score retrieval: did the right chunk come back, and how high?"""
 
+import re
+
 
 def is_hit(chunk, question):
     """Does this chunk answer the question?
@@ -14,7 +16,9 @@ def is_hit(chunk, question):
     if chunk.company != question["company"]:
         return False
     if question.get("answer"):
-        return question["answer"] in chunk.text
+        # Whole numbers only: "42,000" must not match inside "142,000".
+        pattern = rf"(?<![\d,.]){re.escape(question['answer'])}(?![\d]|,\d)"
+        return re.search(pattern, chunk.text) is not None
     if chunk.fiscal_year != question["fiscal_year"] or chunk.item not in question["items"]:
         return False
     text = chunk.text.lower()

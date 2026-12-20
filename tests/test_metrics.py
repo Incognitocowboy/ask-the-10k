@@ -43,3 +43,11 @@ def test_keywords_narrow_a_big_section():
     question = dict(SECTION_Q, keywords=["export control", "China"])
     assert is_hit(chunk(item="Item 1A", body="New export controls limit sales to China."), question)
     assert not is_hit(chunk(item="Item 1A", body="Supply chain risks."), question)
+
+
+def test_number_must_not_be_part_of_a_bigger_number():
+    q = {"company": "NVDA", "fiscal_year": 2026, "items": ["Item 1"], "answer": "42,000"}
+    assert is_hit(chunk(body="We had approximately 42,000 employees."), q)
+    assert is_hit(chunk(body="| Employees | 42,000 |"), q)
+    assert not is_hit(chunk(body="About 142,000 suppliers."), q)
+    assert not is_hit(chunk(body="Total 42,000,000 shares."), q)
