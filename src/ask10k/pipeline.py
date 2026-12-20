@@ -8,7 +8,7 @@ import numpy as np
 from ask10k.answer import answer
 from ask10k.chunk import load_chunks
 from ask10k.config import PROCESSED_DIR
-from ask10k.embed import embed_query
+from ask10k.embed import embed_query, embed_texts
 from ask10k.rerank import _model as _rerank_model
 from ask10k.rerank import rerank
 from ask10k.search import search
@@ -16,9 +16,18 @@ from ask10k.search import search
 
 @lru_cache(maxsize=1)
 def _index():
-    """Load the chunks and their embeddings once."""
+    """Load the chunks and their embeddings once.
+
+    Embeddings aren't stored in git (they're binary and easy to rebuild), so a
+    fresh server computes them on first start and saves them for next time.
+    """
     chunks = load_chunks(PROCESSED_DIR / "chunks.jsonl")
-    matrix = np.load(PROCESSED_DIR / "embeddings.npy")
+    path = PROCESSED_DIR / "embeddings.npy"
+    if path.exists():
+        matrix = np.load(path)
+    else:
+        matrix = embed_texts([c.text for c in chunks])
+        np.save(path, matrix)
     return chunks, matrix
 
 
