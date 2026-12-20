@@ -1,0 +1,28 @@
+[project]
+name = "ask-the-10k"
+version = "0.1.0"
+description = "Ask questions about Apple, Microsoft and Nvidia annual reports, with cited answers"
+readme = "README.md"
+authors = [
+    { name = "Incognitocowboy" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "lxml>=6.2.1",
+    "numpy>=2.5.5",
+    "python-dotenv>=1.2.4",
+    "requests>=2.34.2",
+]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.uv.build-backend]
+module-name = "ask10k"
