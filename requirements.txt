@@ -1,0 +1,11 @@
+# For the deployed app (Docker). Local development uses uv and pyproject.toml.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0
+sentence-transformers==6.3.0
+anthropic==2.23.0
+numpy==2.5.5
+python-dotenv==1.2.4
+requests==2.34.2
+beautifulsoup4==4.15.0
+lxml==6.2.1
+streamlit==1.68.0

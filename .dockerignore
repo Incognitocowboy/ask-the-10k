@@ -1,0 +1,9 @@
+.venv
+.git
+.env
+planning
+data/raw
+data/processed/embeddings.npy
+tests
+eval
+__pycache__
