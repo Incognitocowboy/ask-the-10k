@@ -1,13 +1,17 @@
-"""Build the search index: download filings, split them, chunk them, save."""
+"""Build the search index: download filings, split them, chunk them, embed them."""
 
 from collections import Counter
 
+import numpy as np
+
 from ask10k.chunk import chunk_section, save_chunks
 from ask10k.config import COMPANIES, PROCESSED_DIR
+from ask10k.embed import embed_texts
 from ask10k.fetch import download_filing, list_10k_filings
 from ask10k.sections import html_to_text, split_sections
 
 CHUNKS_PATH = PROCESSED_DIR / "chunks.jsonl"
+EMBEDDINGS_PATH = PROCESSED_DIR / "embeddings.npy"
 
 
 def build_chunks():
@@ -28,6 +32,11 @@ def main():
     for name, count in sorted(per_filing.items()):
         print(f"{name}: {count} chunks")
     print(f"Total: {len(chunks)} chunks -> {CHUNKS_PATH}")
+
+    # Row i of the matrix is the embedding of chunk i.
+    embeddings = embed_texts([c.text for c in chunks])
+    np.save(EMBEDDINGS_PATH, embeddings)
+    print(f"Embeddings: {embeddings.shape} -> {EMBEDDINGS_PATH}")
 
 
 if __name__ == "__main__":
