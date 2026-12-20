@@ -54,6 +54,17 @@ MIN_SECTION_CHARS = 300
 # 10-Ks are XHTML (HTML with embedded XBRL data); the HTML parser handles them fine.
 warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
 
+# Lines printed on every page that carry no content: "Table of Contents" links,
+# page numbers, bare "PART II" / "Item 8" page headers, and footers like
+# "Apple Inc. | 2026 Form 10-K | 59".
+PAGE_FURNITURE = re.compile(
+    r"^(table of contents"
+    r"|\d{1,3}"
+    r"|(part [ivx]+)?\s*(item \d{1,2}[a-c]?)?"
+    r"|.{0,60}\| \d{4} form 10-k \| \d{1,3})$",
+    re.IGNORECASE,
+)
+
 BLOCK_TAGS = ["p", "div", "li", "h1", "h2", "h3", "h4", "h5", "h6"]
 
 
@@ -111,7 +122,7 @@ def html_to_text(html):
 
     text = soup.get_text().replace("\xa0", " ").replace("’", "'")
     lines = [" ".join(line.split()) for line in text.split("\n")]
-    text = "\n".join(lines)
+    text = "\n".join(line for line in lines if not PAGE_FURNITURE.match(line) or not line)
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 

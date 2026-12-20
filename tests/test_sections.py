@@ -68,3 +68,12 @@ def test_blank_label_cell_keeps_columns_aligned():
     text = html_to_text(html)
     assert "| | 2026 | 2025 |" in text
     assert "| Revenue | $10 | $8 |" in text
+
+
+def test_page_furniture_removed():
+    html = (
+        "<div>Revenue grew 6%.</div><div>Table of Contents</div><div>52</div>"
+        "<div>PART II</div><div>Item 8</div><div>PART II Item 8</div>"
+        "<div>Apple Inc. | 2026 Form 10-K | 59</div><div>Costs fell.</div>"
+    )
+    assert html_to_text(html) == "Revenue grew 6%.\nCosts fell."
