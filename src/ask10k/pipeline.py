@@ -9,6 +9,7 @@ from ask10k.answer import answer
 from ask10k.chunk import load_chunks
 from ask10k.config import PROCESSED_DIR
 from ask10k.embed import embed_query
+from ask10k.rerank import _model as _rerank_model
 from ask10k.rerank import rerank
 from ask10k.search import search
 
@@ -19,6 +20,13 @@ def _index():
     chunks = load_chunks(PROCESSED_DIR / "chunks.jsonl")
     matrix = np.load(PROCESSED_DIR / "embeddings.npy")
     return chunks, matrix
+
+
+def warm_up():
+    """Load the data and both models now, so the first question isn't slow."""
+    _index()
+    embed_query("warm up")
+    _rerank_model()
 
 
 def retrieve(question, k=20, use_rerank=True, top_n=5):
