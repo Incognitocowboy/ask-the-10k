@@ -9,6 +9,7 @@ from ask10k.answer import answer
 from ask10k.chunk import load_chunks
 from ask10k.config import PROCESSED_DIR
 from ask10k.embed import embed_query
+from ask10k.rerank import rerank
 from ask10k.search import search
 
 
@@ -20,16 +21,16 @@ def _index():
     return chunks, matrix
 
 
-def retrieve(question, k=20, use_rerank=False, top_n=5):
-    """Find the top_n chunks for a question."""
+def retrieve(question, k=20, use_rerank=True, top_n=5):
+    """Find the top_n chunks: search grabs k candidates, the re-ranker picks the best."""
     chunks, matrix = _index()
     candidates = [chunks[i] for i, _ in search(embed_query(question), matrix, k)]
     if use_rerank:
-        raise NotImplementedError("re-ranking arrives in session 7")
+        return rerank(question, candidates, top_n)
     return candidates[:top_n]
 
 
-def ask(question, use_rerank=False):
+def ask(question, use_rerank=True):
     """Answer a question with citations."""
     return answer(question, retrieve(question, use_rerank=use_rerank))
 
