@@ -10,6 +10,8 @@ from ask10k.models import Chunk
 MODEL = "claude-opus-5-5"
 
 NOT_FOUND = "I couldn't find that in the annual reports I have."
+UNAVAILABLE = "Sorry, the answering service isn't available right now. Please try again later."
+CUT_SHORT = "\n\n_(This answer was cut short.)_"
 
 SYSTEM_PROMPT = f"""You answer questions about Apple, Microsoft and Nvidia using \
 excerpts from their annual reports (Form 10-K).
@@ -35,6 +37,7 @@ filings say that is relevant.
 class Answer:
     text: str
     sources: list[Chunk]
+    failed: bool = False  # True when Claude couldn't be reached (doesn't count toward limits)
 
 
 def _label(chunk):
@@ -57,8 +60,23 @@ def answer(question, chunks, client=None):
     if not chunks:
         return Answer(NOT_FOUND, [])
 
-    client = client or anthropic.Anthropic()
-    response = client.beta.messages.create(
+    try:
+        response = _ask_claude(client or anthropic.Anthropic(), question, chunks)
+    except anthropic.AnthropicError:
+        # Missing key, spending limit reached, rate limited, network down:
+        # show a friendly message instead of a stack trace.
+        return Answer(UNAVAILABLE, [], failed=True)
+
+    if response.stop_reason == "refusal":
+        return Answer("Sorry, I can't help with that question.", chunks)
+    text = "".join(block.text for block in response.content if block.type == "text").strip()
+    if response.stop_reason == "max_tokens":
+        text += CUT_SHORT
+    return Answer(text, chunks)
+
+
+def _ask_claude(client, question, chunks):
+    return client.beta.messages.create(
         model=MODEL,
         max_tokens=4000,
         output_config={"effort": "medium"},
@@ -69,8 +87,3 @@ def answer(question, chunks, client=None):
         system=SYSTEM_PROMPT,
         messages=[{"role": "user", "content": build_prompt(question, chunks)}],
     )
-
-    if response.stop_reason == "refusal":
-        return Answer("Sorry, I can't help with that question.", chunks)
-    text = "".join(block.text for block in response.content if block.type == "text")
-    return Answer(text.strip(), chunks)

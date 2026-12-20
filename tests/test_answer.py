@@ -73,3 +73,25 @@ def test_refusal_is_reported_not_crashed():
     client = FakeClient(text="", stop_reason="refusal")
     result = answer("Something odd", CHUNKS, client=client)
     assert "can't help" in result.text.lower()
+
+
+def test_api_error_gives_friendly_message():
+    import anthropic
+    import httpx2 as httpx
+
+    def create(**kwargs):
+        raise anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.anthropic.com"))
+
+    client = FakeClient()
+    client.beta.messages.create = create
+    result = answer("What was revenue?", CHUNKS, client=client)
+    assert result.failed
+    assert "try again" in result.text.lower()
+    assert result.sources == []
+
+
+def test_cut_off_answer_says_so():
+    client = FakeClient(text="Revenue was", stop_reason="max_tokens")
+    result = answer("What was revenue?", CHUNKS, client=client)
+    assert result.text.startswith("Revenue was")
+    assert "cut short" in result.text.lower()
