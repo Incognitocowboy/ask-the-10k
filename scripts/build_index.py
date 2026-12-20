@@ -1,10 +1,15 @@
-"""Build the search index: download filings, split them, chunk them, embed them."""
+"""Build the search index: download filings, split them, chunk them, embed them.
 
+Usage: build_index.py            (everything)
+       build_index.py --embed-only (just embed the saved chunks.jsonl)
+"""
+
+import sys
 from collections import Counter
 
 import numpy as np
 
-from ask10k.chunk import chunk_section, save_chunks
+from ask10k.chunk import chunk_section, load_chunks, save_chunks
 from ask10k.config import COMPANIES, PROCESSED_DIR
 from ask10k.embed import embed_texts
 from ask10k.fetch import download_filing, list_10k_filings
@@ -24,7 +29,18 @@ def build_chunks():
     return chunks
 
 
+def embed_chunks(chunks):
+    # Row i of the matrix is the embedding of chunk i.
+    embeddings = embed_texts([c.text for c in chunks])
+    np.save(EMBEDDINGS_PATH, embeddings)
+    print(f"Embeddings: {embeddings.shape} -> {EMBEDDINGS_PATH}")
+
+
 def main():
+    if "--embed-only" in sys.argv:
+        embed_chunks(load_chunks(CHUNKS_PATH))
+        return
+
     chunks = build_chunks()
     save_chunks(chunks, CHUNKS_PATH)
 
@@ -32,11 +48,7 @@ def main():
     for name, count in sorted(per_filing.items()):
         print(f"{name}: {count} chunks")
     print(f"Total: {len(chunks)} chunks -> {CHUNKS_PATH}")
-
-    # Row i of the matrix is the embedding of chunk i.
-    embeddings = embed_texts([c.text for c in chunks])
-    np.save(EMBEDDINGS_PATH, embeddings)
-    print(f"Embeddings: {embeddings.shape} -> {EMBEDDINGS_PATH}")
+    embed_chunks(chunks)
 
 
 if __name__ == "__main__":

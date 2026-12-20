@@ -15,3 +15,4 @@ data/raw/
 planning/
 .superpowers/
 .pytest_cache/
+data/processed/embeddings.npy
