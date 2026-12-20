@@ -77,3 +77,18 @@ def test_page_furniture_removed():
         "<div>Apple Inc. | 2026 Form 10-K | 59</div><div>Costs fell.</div>"
     )
     assert html_to_text(html) == "Revenue grew 6%.\nCosts fell."
+
+
+def test_last_toc_line_before_long_intro_is_not_a_section():
+    filler = "Forward-looking statements are discussed here. " * 20  # > 300 chars
+    body = "Real business text. " * 100  # real sections are long
+    text = (
+        "Item 1. Business\nItem 1A. Risk Factors\nItem 7. Management's Discussion\n"
+        f"{filler}\n"
+        f"Item 1. Business\n{body}\nItem 1A. Risk Factors\n{body}\n"
+        f"Item 7. Management's Discussion and Analysis\n{body}"
+    )
+    sections = split_sections(text)
+    assert [s.item for s in sections] == ["Item 1", "Item 1A", "Item 7"]
+    assert "Real business text." in sections[2].text
+    assert "Forward-looking" not in " ".join(s.text for s in sections)

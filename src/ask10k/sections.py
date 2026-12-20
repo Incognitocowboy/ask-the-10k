@@ -140,18 +140,23 @@ def split_sections(text):
     """Split clean 10-K text into Sections, skipping the table of contents."""
     candidates = [m for m in HEADING.finditer(text) if _is_heading(m)]
 
-    # Pick the headings that start real sections.
-    starts = []
-    seen = set()
+    # Pick the headings that start real sections. A table-of-contents line is
+    # followed almost at once by the next heading. When an Item still shows up
+    # more than once (e.g. the last TOC line is followed by a long intro), keep
+    # the occurrence with the most text after it: that's the real section.
+    def room_after(i):
+        nxt = candidates[i + 1].start() if i + 1 < len(candidates) else len(text)
+        return nxt - candidates[i].end()
+
+    best = {}
     for i, match in enumerate(candidates):
-        number = match.group(1).upper()
         is_last = i + 1 == len(candidates)
-        if not is_last and candidates[i + 1].start() - match.end() < MIN_SECTION_CHARS:
+        if not is_last and room_after(i) < MIN_SECTION_CHARS:
             continue  # a table-of-contents line, not a real section
-        if number in seen:
-            continue  # a later line that only mentions an Item we already have
-        seen.add(number)
-        starts.append(match)
+        number = match.group(1).upper()
+        if number not in best or room_after(i) > room_after(best[number]):
+            best[number] = i
+    starts = [candidates[i] for i in sorted(best.values())]
 
     # Each section runs until the next real heading.
     sections = []
