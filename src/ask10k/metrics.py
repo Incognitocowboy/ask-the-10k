@@ -7,13 +7,18 @@ def is_hit(chunk, question):
     Number questions ("answer" is set): the chunk is from the right company and
     contains that exact number. Later reports repeat last year's figures, so the
     number counts wherever it appears.
-    Other questions: the chunk is from the right company, year and section.
+    Other questions: the chunk is from the right company, year and section, and
+    contains every word in "keywords" (if given), since one Risk Factors section
+    can be 40 chunks long and only a few are about the topic asked.
     """
     if chunk.company != question["company"]:
         return False
     if question.get("answer"):
         return question["answer"] in chunk.text
-    return chunk.fiscal_year == question["fiscal_year"] and chunk.item in question["items"]
+    if chunk.fiscal_year != question["fiscal_year"] or chunk.item not in question["items"]:
+        return False
+    text = chunk.text.lower()
+    return all(word.lower() in text for word in question.get("keywords", []))
 
 
 def recall_at_k(results, question, k):

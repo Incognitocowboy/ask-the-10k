@@ -37,3 +37,9 @@ def test_no_hit():
     results = [chunk(), chunk()]
     assert recall_at_k(results, SECTION_Q, 5) == 0.0
     assert reciprocal_rank(results, SECTION_Q) == 0.0
+
+
+def test_keywords_narrow_a_big_section():
+    question = dict(SECTION_Q, keywords=["export control", "China"])
+    assert is_hit(chunk(item="Item 1A", body="New export controls limit sales to China."), question)
+    assert not is_hit(chunk(item="Item 1A", body="Supply chain risks."), question)
