@@ -20,12 +20,12 @@ def _index():
 
     Embeddings aren't stored in git (they're binary and easy to rebuild), so a
     fresh server computes them on first start and saves them for next time.
+    They're also rebuilt if they don't match the chunks (row i must be chunk i).
     """
     chunks = load_chunks(PROCESSED_DIR / "chunks.jsonl")
     path = PROCESSED_DIR / "embeddings.npy"
-    if path.exists():
-        matrix = np.load(path)
-    else:
+    matrix = np.load(path) if path.exists() else None
+    if matrix is None or matrix.shape[0] != len(chunks):
         matrix = embed_texts([c.text for c in chunks])
         np.save(path, matrix)
     return chunks, matrix
