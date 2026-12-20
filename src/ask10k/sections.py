@@ -1,8 +1,9 @@
 """Turn a 10-K's HTML into clean text, then split it into its numbered Items."""
 
 import re
+import warnings
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
 
 from ask10k.models import Section
 
@@ -50,6 +51,9 @@ HEADING = re.compile(
 # are thousands of characters long. Anything shorter than this is a TOC line.
 MIN_SECTION_CHARS = 300
 
+# 10-Ks are XHTML (HTML with embedded XBRL data); the HTML parser handles them fine.
+warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
+
 BLOCK_TAGS = ["p", "div", "li", "h1", "h2", "h3", "h4", "h5", "h6"]
 
 
@@ -59,8 +63,10 @@ def _table_to_markdown(table):
     for tr in table.find_all("tr"):
         raw = [" ".join(td.get_text(" ").split()) for td in tr.find_all(["td", "th"])]
         cells = []
-        for cell in raw:
+        for position, cell in enumerate(raw):
             if not cell:
+                if position == 0:
+                    cells.append("")  # keep the label column so values line up
                 continue  # 10-Ks use lots of empty cells for spacing
             if cells and cells[-1] in ("$", "("):
                 cells[-1] += cell  # "$" + "416,161" -> "$416,161"
@@ -68,7 +74,7 @@ def _table_to_markdown(table):
                 cells[-1] += cell  # "6" + "%" -> "6%"
             else:
                 cells.append(cell)
-        if cells:
+        if any(cells):
             rows.append(cells)
     if not rows:
         return ""
@@ -109,21 +115,38 @@ def html_to_text(html):
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
+def _is_heading(match):
+    """A real heading names a known Item and has a title after it.
+
+    This rules out page headers like "Item 1A" or "Item 1B, 1C" that some
+    companies (Microsoft) print at the top of every page.
+    """
+    number, title = match.group(1).upper(), match.group(2)
+    return number in ITEM_TITLES and (title[:1].isalpha() or title.startswith("["))
+
+
 def split_sections(text):
     """Split clean 10-K text into Sections, skipping the table of contents."""
-    matches = [m for m in HEADING.finditer(text) if m.group(1).upper() in ITEM_TITLES]
+    candidates = [m for m in HEADING.finditer(text) if _is_heading(m)]
 
-    sections = []
+    # Pick the headings that start real sections.
+    starts = []
     seen = set()
-    for i, match in enumerate(matches):
-        is_last = i + 1 == len(matches)
-        end = len(text) if is_last else matches[i + 1].start()
+    for i, match in enumerate(candidates):
         number = match.group(1).upper()
-        if not is_last and end - match.end() < MIN_SECTION_CHARS:
+        is_last = i + 1 == len(candidates)
+        if not is_last and candidates[i + 1].start() - match.end() < MIN_SECTION_CHARS:
             continue  # a table-of-contents line, not a real section
         if number in seen:
             continue  # a later line that only mentions an Item we already have
         seen.add(number)
+        starts.append(match)
+
+    # Each section runs until the next real heading.
+    sections = []
+    for i, match in enumerate(starts):
+        end = starts[i + 1].start() if i + 1 < len(starts) else len(text)
+        number = match.group(1).upper()
         sections.append(
             Section(
                 item=f"Item {number}",

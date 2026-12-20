@@ -46,3 +46,25 @@ def test_section_text_includes_its_table():
     item7 = split_sections(html_to_text(MINI))[2]
     assert "| Revenue |" in item7.text
     assert "higher iPhone sales" in item7.text
+
+
+def test_running_page_headers_do_not_cut_sections():
+    # Microsoft prints "Item 1A" at the top of every page of that section.
+    filler = "Risk text. " * 40
+    text = (
+        f"Item 1A. Risk Factors\n\n{filler}\n\nItem 1A\n\nSecond page of risks. {filler}"
+        f"\n\nItem 1B, 1C\n\nItem 7. Management's Discussion and Analysis\n\n{filler}"
+    )
+    sections = split_sections(text)
+    assert [s.item for s in sections] == ["Item 1A", "Item 7"]
+    assert "Second page of risks." in sections[0].text
+
+
+def test_blank_label_cell_keeps_columns_aligned():
+    html = (
+        "<table><tr><td></td><td>2026</td><td></td><td>2025</td></tr>"
+        "<tr><td>Revenue</td><td>$</td><td>10</td><td>$</td><td>8</td></tr></table>"
+    )
+    text = html_to_text(html)
+    assert "| | 2026 | 2025 |" in text
+    assert "| Revenue | $10 | $8 |" in text
