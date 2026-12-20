@@ -2,7 +2,7 @@
 
 Ask questions about Apple, Microsoft and Nvidia's annual reports and get short answers that cite the exact filing and section.
 
-> **Live demo:** _coming soon_ · **Demo video:** _coming soon_
+> **Live demo:** [ask-the-10k.streamlit.app](https://ask-the-10k.streamlit.app/) (the first load after a quiet period takes a minute while the server wakes up) · **Demo video:** _coming soon_
 
 ```
 Q: How much did Nvidia spend on research and development in fiscal 2026?
